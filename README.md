@@ -17,7 +17,7 @@ En retail, lo que se cobra en caja o en el e-commerce tiene que calzar con lo qu
 | Problema | Solución |
 |---|---|
 | Cobros duplicados | Header `Idempotency-Key` con restricción `UNIQUE` en la base. Si llega la misma clave, se devuelve el mismo cobro (`200` + `Idempotent-Replayed: true`). Si llega la misma clave con otros datos, se rechaza (`422`). |
-| Pedidos idénticos en paralelo | La restricción `UNIQUE` deja pasar solo uno; el resto captura el `IntegrityError` y devuelve el cobro ganador. Probado con 40 pedidos simultáneos y 4 workers contra PostgreSQL. |
+| Pedidos idénticos en paralelo | La restricción `UNIQUE` deja pasar solo uno; el resto captura el `IntegrityError` y devuelve el cobro ganador. Se puede comprobar con `ejemplos/prueba_concurrencia.py` (ver la prueba rápida). |
 | Avisos falsos | Firma HMAC-SHA256 del cuerpo en el header `X-Firma`, comparada con `hmac.compare_digest`. |
 | Avisos repetidos | Se guarda el `id` de cada evento; un evento ya visto se ignora (`duplicado: true`). |
 | Eventos contradictorios al mismo tiempo | `SELECT ... FOR UPDATE` bloquea la fila del cobro: el segundo evento espera y ve el estado actualizado. |
@@ -80,6 +80,11 @@ La conciliación del paso 4 devuelve:
 - `ORD-1003`: `falta_en_procesador`.
 - `ORD-1004`: `falta_en_interno`.
 
+```bash
+# 5. Enviar 40 pedidos idénticos al mismo tiempo: debe quedar un solo cobro
+python ejemplos/prueba_concurrencia.py
+```
+
 ## Endpoints
 
 | Método | Ruta | Qué hace |
@@ -118,7 +123,7 @@ app/
     └── conciliacion.py
 migrations/              # Alembic
 tests/                   # Pytest
-ejemplos/                # CSV de ejemplo y simulador de webhooks
+ejemplos/                # CSV de ejemplo, simulador de webhooks y prueba de concurrencia
 ```
 
 ## Próximos pasos
