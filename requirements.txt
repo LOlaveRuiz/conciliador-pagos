@@ -1,0 +1,9 @@
+fastapi>=0.115,<1.0
+# FastAPI 0.16x falla con opentelemetry-api 1.46 (TypeError en get_logger).
+# Se fija una versión anterior hasta que FastAPI publique la corrección.
+opentelemetry-api<1.46
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+sqlalchemy>=2.0,<3.0
+alembic>=1.13,<2.0
+psycopg[binary]>=3.2,<4.0
