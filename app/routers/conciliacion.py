@@ -8,14 +8,14 @@ from app.db import get_db
 from app.logica.conciliacion import ArchivoInvalido, conciliar, leer_csv_procesador
 from app.logica.estados import EstadoCobro
 from app.models import Cobro
-from app.schemas import ConciliacionOut, DiferenciaOut
+from app.schemas import ConciliacionOut, DiferenciaOut, errores
 
 router = APIRouter(prefix="/conciliaciones", tags=["conciliación"])
 
 TAMANO_MAXIMO = 5 * 1024 * 1024  # 5 MB
 
 
-@router.post("", response_model=ConciliacionOut)
+@router.post("", response_model=ConciliacionOut, responses=errores(400, 413, 422))
 def conciliar_reporte(
     archivo: UploadFile = File(description="CSV del procesador con columnas referencia,monto"),
     db: Session = Depends(get_db),

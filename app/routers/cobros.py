@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.logica.estados import EstadoCobro
 from app.models import Cobro
-from app.schemas import CobroIn, CobroOut
+from app.schemas import CobroIn, CobroOut, errores
 
 router = APIRouter(prefix="/cobros", tags=["cobros"])
 
@@ -37,7 +37,13 @@ def responder_repetido(existente: Cobro, huella_actual: str, response: Response)
     return existente
 
 
-@router.post("", response_model=CobroOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=CobroOut,
+    status_code=status.HTTP_201_CREATED,
+    responses={200: {"model": CobroOut, "description": "Pedido repetido con la misma Idempotency-Key"},
+               **errores(400, 409, 422)},
+)
 def crear_cobro(
     datos: CobroIn,
     response: Response,
@@ -83,7 +89,7 @@ def crear_cobro(
 def listar_cobros(
     estado: EstadoCobro | None = None,
     limite: int = Query(50, ge=1, le=200),
-    desde: int = Query(0, ge=0),
+    desde: int = Query(0, ge=0, le=1_000_000),
     db: Session = Depends(get_db),
 ):
     consulta = select(Cobro).order_by(Cobro.id)
@@ -92,7 +98,7 @@ def listar_cobros(
     return db.scalars(consulta.offset(desde).limit(limite)).all()
 
 
-@router.get("/{referencia}", response_model=CobroOut)
+@router.get("/{referencia}", response_model=CobroOut, responses=errores(404))
 def obtener_cobro(referencia: str, db: Session = Depends(get_db)):
     cobro = db.scalar(select(Cobro).where(Cobro.referencia == referencia))
     if not cobro:

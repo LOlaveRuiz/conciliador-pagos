@@ -107,3 +107,12 @@ def test_cuerpo_alterado_invalida_la_firma():
 
 def test_sin_firma_es_invalida():
     assert not firma_valida(b"{}", None, "secreto")
+
+
+def test_csv_mal_formado_lanza_archivo_invalido():
+    # Regresión: un retorno de carro suelto hacía que csv.Error escapara como error 500.
+    import pytest
+    from app.logica.conciliacion import ArchivoInvalido, leer_csv_procesador
+
+    with pytest.raises(ArchivoInvalido):
+        leer_csv_procesador("referencia,monto\n\r\x00\r\n")

@@ -1,14 +1,21 @@
 """Modelos de Pydantic: qué entra y qué sale de la API."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
+# Letras, números y . : / # - _ . Deja fuera caracteres de control como \u0000,
+# que PostgreSQL no acepta en un texto y antes hacían caer la API con un error 500.
+PATRON_IDENTIFICADOR = r"^[\w.:/#-]+$"
+
+
 class CobroIn(BaseModel):
-    referencia: str = Field(min_length=1, max_length=50, examples=["ORD-1001"])
-    monto: int = Field(gt=0, le=100_000_000, examples=[5990])
+    referencia: str = Field(min_length=1, max_length=50, pattern=PATRON_IDENTIFICADOR,
+                            examples=["ORD-1001"])
+    # strict: sin esto, "monto": true se convertía en un cobro de $1, y "5990" (texto) en 5990.
+    monto: int = Field(gt=0, le=100_000_000, strict=True, examples=[5990])
 
 
 class CobroOut(BaseModel):
@@ -23,9 +30,9 @@ class CobroOut(BaseModel):
 
 
 class EventoIn(BaseModel):
-    id: str = Field(min_length=1, max_length=100, examples=["evt_001"])
+    id: str = Field(min_length=1, max_length=100, pattern=PATRON_IDENTIFICADOR, examples=["evt_001"])
     tipo: Literal["pago.aprobado", "pago.rechazado", "pago.reembolsado"]
-    referencia: str = Field(min_length=1, max_length=50)
+    referencia: str = Field(min_length=1, max_length=50, pattern=PATRON_IDENTIFICADOR)
 
 
 class EventoOut(BaseModel):
@@ -47,3 +54,14 @@ class ConciliacionOut(BaseModel):
     total_procesador: int
     conciliados: int
     diferencias: list[DiferenciaOut]
+
+
+class ErrorOut(BaseModel):
+    """Error de la API. detail es un texto, o la lista de campos inválidos que arma FastAPI."""
+
+    detail: str | list[dict[str, Any]]
+
+
+def errores(*codigos: int) -> dict:
+    """Documenta en OpenAPI las respuestas de error que puede dar un endpoint."""
+    return {codigo: {"model": ErrorOut} for codigo in codigos}

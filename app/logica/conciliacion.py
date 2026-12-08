@@ -65,8 +65,17 @@ class ArchivoInvalido(Exception):
 def leer_csv_procesador(contenido: str) -> dict[str, int]:
     """Lee un CSV con columnas `referencia,monto` y devuelve {referencia: monto}.
 
-    Lanza ArchivoInvalido si faltan columnas, hay montos no numéricos o referencias repetidas.
+    Lanza ArchivoInvalido si faltan columnas, hay montos no numéricos, referencias repetidas
+    o el archivo está mal formado.
     """
+    try:
+        return _leer_csv(contenido)
+    except csv.Error as error:
+        # Antes este error escapaba y la API respondía 500 (encontrado por Schemathesis).
+        raise ArchivoInvalido(f"CSV mal formado: {error}") from error
+
+
+def _leer_csv(contenido: str) -> dict[str, int]:
     lector = csv.DictReader(io.StringIO(contenido))
     columnas = set(lector.fieldnames or [])
     if not {"referencia", "monto"} <= columnas:

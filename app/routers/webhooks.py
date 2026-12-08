@@ -14,7 +14,7 @@ from app.db import get_db
 from app.logica.estados import EstadoCobro, TransicionInvalida, cambiar_estado
 from app.logica.firma import firma_valida
 from app.models import Cobro, EventoWebhook
-from app.schemas import EventoIn, EventoOut
+from app.schemas import EventoIn, EventoOut, errores
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -30,7 +30,7 @@ async def cuerpo_crudo(request: Request) -> bytes:
     return await request.body()
 
 
-@router.post("/procesador", response_model=EventoOut)
+@router.post("/procesador", response_model=EventoOut, responses=errores(400, 401, 404, 409, 422))
 def recibir_evento(
     cuerpo: bytes = Depends(cuerpo_crudo),
     x_firma: str | None = Header(default=None),
